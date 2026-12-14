@@ -1,0 +1,11 @@
+﻿bin/
+obj/
+.vs/
+*.user
+
+# build output and release zips (published as GitHub release assets instead)
+dist/
+GameData/MJAutoConfig/Plugins/
+
+# reflection / IL dumps of MechJeb produced by tools/MJDump (MechJeb's code, not ours)
+tools/MJDump/*.txt
