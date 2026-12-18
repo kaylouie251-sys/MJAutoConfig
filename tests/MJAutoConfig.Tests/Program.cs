@@ -52,7 +52,7 @@ internal static class Program
 
     private static AscentCurrent DefaultAscent() => new AscentCurrent
     {
-        AscentTypeInteger = 0, DesiredInclination = 0, UnguidedStagesFlag = false, UnguidedStages = new List<int>(),
+        AscentTypeInteger = Pvg, DesiredInclination = 0, UnguidedStagesFlag = false, UnguidedStages = new List<int>(),
         LastStage = 0, OptimizeStageFlag = false, OptimizeStageInternal = -1, CoastStageFlag = false, CoastStageInternal = 0,
         PitchStartVelocity = 50, PitchRate = 0.5, LimitQaEnabled = false, DesiredOrbitAltitude = 0, DesiredApoapsis = 0,
     };
@@ -73,7 +73,6 @@ internal static class Program
         // 200 km circular needs 7788 + 1558 = 9346 m/s: 1500+3500+3000 = 8000 < 9346, +2500 -> stage 1
         Check("required dV ~9346", true, Math.Abs(AscentRules.RequiredAscentDeltaV(s, 200000, 0) - 9346) < 5);
         List<SettingRow> a = AscentRules.Evaluate(s, DefaultAscent(), Pvg);
-        Expect(a, "AscentTypeInteger", 1, true);
         Expect(a, "DesiredInclination", 28.609, true);
         Expect(a, "DesiredOrbitAltitude", 200000.0, true); // 140 km + 60 km
         Expect(a, "LastStage", 1, true);
@@ -200,7 +199,6 @@ internal static class Program
         AscentCurrent ac = DefaultAscent();
         ac.AscentTypeInteger = 1; ac.CoastStageFlag = true; ac.CoastStageInternal = 3; ac.DesiredOrbitAltitude = 250000;
         List<SettingRow> a = AscentRules.Evaluate(s, ac, Pvg);
-        Expect(a, "AscentTypeInteger", 1, false);
         Expect(a, "DesiredInclination", 0.0, false);  // equator: 0 is valid
         Expect(a, "LastStage", 0, false);
         Expect(a, "CoastStageFlag", false, true);     // single burn
@@ -212,29 +210,31 @@ internal static class Program
     // ------------------------------------------------------------------ ascent lock
     private static void AscentLock()
     {
-        Console.WriteLine("LOCK: someone switches MechJeb to Classic, turns coast on and speeds up the pitch");
+        Console.WriteLine("LOCK: PVG selected, someone turns coast on and speeds up the pitch");
         ScanResult s = Earth(28.4);
         s.Stages.Add(Engine(7, 3800, 1.30, 1.15));
         s.Stages.Add(Engine(6, 6686, 0.90, 0.30));
         s.Stages.Add(Engine(4, 1406, 0.55, 0.20));
         AscentCurrent cur = DefaultAscent();
-        cur.AscentTypeInteger = 0; cur.CoastStageFlag = true; cur.SkipCircularization = false; cur.Autostage = false;
+        cur.CoastStageFlag = true; cur.SkipCircularization = false; cur.Autostage = false;
         cur.StagingTriggerFlag = true; cur.LastStage = 4; cur.PitchStartVelocity = 30; cur.PitchRate = 1.5;
         cur.DesiredInclination = 10; cur.DesiredOrbitAltitude = 0; // orbit inputs: never locked
         List<SettingRow> rows = AscentRules.Evaluate(s, cur, Pvg);
 
         List<string> pad = AscentRules.RowsToLock(rows, planFromPad: true).Select(r => r.Name).ToList();
-        foreach (string n in new[] { "AscentTypeInteger", "CoastStageFlag", "SkipCircularization", "_autostage", "StagingTriggerFlag",
+        foreach (string n in new[] { "CoastStageFlag", "SkipCircularization", "_autostage", "StagingTriggerFlag",
                                      "LastStage", "OptimizeStageFlag", "OptimizeStageInternal", "PitchStartVelocity", "PitchRate" })
             Check("pad lock holds " + n, true, pad.Contains(n));
         Check("lock never touches DesiredInclination", false, pad.Contains("DesiredInclination"));
         Check("lock never touches DesiredOrbitAltitude", false, pad.Contains("DesiredOrbitAltitude"));
 
         List<string> air = AscentRules.RowsToLock(rows, planFromPad: false).Select(r => r.Name).ToList();
-        Check("in-flight scan: only mode settings", true, air.All(n => AscentRules.LockedModeSettings.Contains(n)) && air.Count == 5);
+        Check("in-flight scan: only mode settings", true, air.All(n => AscentRules.LockedModeSettings.Contains(n)) && air.Count == 4);
 
         Check("toggle reverted at once", true, AscentRules.LockImmediately(Row(rows, "CoastStageFlag")));
-        Check("ascent type reverted at once", true, AscentRules.LockImmediately(Row(rows, "AscentTypeInteger")));
+        Check("ascent type is never proposed", false, rows.Any(r => r.Name == "AscentTypeInteger"));
+        cur.AscentTypeInteger = 0; // Classic
+        Check("Classic selected: nothing proposed, applied or locked", true, AscentRules.Evaluate(s, cur, Pvg) == null);
         Check("typed pitch waits to settle", false, AscentRules.LockImmediately(Row(rows, "PitchRate")));
 
         // once everything matches, the lock has nothing to do

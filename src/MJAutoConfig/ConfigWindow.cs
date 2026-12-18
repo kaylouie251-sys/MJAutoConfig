@@ -45,7 +45,7 @@ namespace MJAutoConfig
                             "(Apply Ascent also fixes an unreachable inclination or an empty periapsis).  3. Engage the autopilot yourself.");
             foreach (string n in a.AscentMissing) Missing(n);
             if (a.PvgValue < 0 && a.AscentMissing.Count == 0) Missing("AscentType.PVG");
-            bool lockOn = GUILayout.Toggle(_addon.LockEnabled, " Lock MechJeb to this ascent (puts locked settings back about once a second)");
+            bool lockOn = GUILayout.Toggle(_addon.LockEnabled, " Lock these settings while PVG is selected (puts them back about once a second)");
             if (lockOn != _addon.LockEnabled) { _addon.LockEnabled = lockOn; MJAutoConfigAddon.Log("Ascent lock " + (lockOn ? "ON" : "OFF")); }
             if (_addon.LockEnabled)
             {
@@ -56,7 +56,9 @@ namespace MJAutoConfig
             }
             if (_addon.TargetSummary != null) GUILayout.Label(_addon.TargetSummary);
             foreach (string w in _addon.TargetWarnings) GUILayout.Label("! " + w, _red);
-            DrawRows(_addon.AscentRows);
+            if (_addon.OtherAscentTypeSelected)
+                GUILayout.Label("PVG is not selected in MechJeb's Ascent Guidance: ascent settings are left alone.");
+            else DrawRows(_addon.AscentRows);
             if (_addon.AscentEngaged) GUILayout.Label("Ascent autopilot is running: Apply Ascent disabled.", _red);
             bool canAscent = a.AscentOk && _addon.AscentRows != null && !_addon.AscentEngaged && _addon.ScanMatchesActiveVessel && !_addon.Scanning;
             GUI.enabled = canAscent;

@@ -1,7 +1,8 @@
 // Plugin entry: toolbar button, scan workflow, the Apply actions and the ascent lock.
 // The ascent lock (on by default) scans the active vessel automatically and, about once a second,
-// writes back any locked ascent setting that differs from the one-burn PVG proposal. It only writes
-// setting values; it never engages, starts or arms an autopilot.
+// writes back any locked ascent setting that differs from the one-burn PVG proposal. Ascent settings are
+// only touched while PVG is the ascent type selected in MechJeb; the type itself is never changed.
+// It only writes setting values; it never engages, starts or arms an autopilot.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,6 +33,7 @@ namespace MJAutoConfig
         internal bool AscentEngaged { get; private set; }
         internal bool LandingEngaged { get; private set; }
         internal string Status { get; private set; } = "";
+        internal bool OtherAscentTypeSelected { get; private set; }
         internal string TargetSummary { get; private set; }
         internal List<string> TargetWarnings { get; private set; } = new List<string>();
         internal double TouchdownSpeed = LandingRules.DefaultTouchdownSpeed;
@@ -194,8 +196,9 @@ namespace MJAutoConfig
             AscentCurrent asc = Adapter.ReadAscent(core);
             _landingCurrent = Adapter.ReadLanding(core);
             AscentRows = asc != null && Scan != null ? AscentRules.Evaluate(Scan, asc, Adapter.PvgValue) : null;
-            TargetSummary = asc != null && Scan != null ? AscentRules.TargetSummary(Scan, asc) : null;
-            TargetWarnings = asc != null && Scan != null ? AscentRules.CheckTarget(Scan, asc) : new List<string>();
+            OtherAscentTypeSelected = asc != null && asc.AscentTypeInteger != Adapter.PvgValue;
+            TargetSummary = AscentRows != null ? AscentRules.TargetSummary(Scan, asc) : null;
+            TargetWarnings = AscentRows != null ? AscentRules.CheckTarget(Scan, asc) : new List<string>();
             LandingRows = _landingCurrent != null && Scan != null ? LandingRules.Evaluate(Scan, _landingCurrent, TouchdownSpeed) : null;
             AscentEngaged = Adapter.AscentAutopilotEngaged(core);
             LandingEngaged = Adapter.LandingAutopilotEngaged(core);

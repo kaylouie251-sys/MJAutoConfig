@@ -87,14 +87,14 @@ namespace MJAutoConfig
         }
 
         // ---- Ascent lock --------------------------------------------------------------------
-        // While the lock is on, MJAutoConfig keeps MechJeb on this one ascent type by writing these
-        // settings back whenever they differ from the proposal (settings only; nothing is engaged).
+        // While the lock is on and PVG is selected, MJAutoConfig keeps the ascent a single burn by writing
+        // these settings back whenever they differ from the proposal (settings only; nothing is engaged).
         //   Mode settings: always held.
         //   Plan settings: held only when the plan comes from a scan made on the ground, because their
         //     stage numbers and delta-v are only right from the pad.
         //   Never held: DesiredOrbitAltitude, DesiredApoapsis, DesiredInclination (your orbit inputs).
         public static readonly string[] LockedModeSettings =
-            { "AscentTypeInteger", "CoastStageFlag", "SkipCircularization", "_autostage", "StagingTriggerFlag" };
+            { "CoastStageFlag", "SkipCircularization", "_autostage", "StagingTriggerFlag" };
         public static readonly string[] LockedPlanSettings =
             { "LastStage", "OptimizeStageFlag", "OptimizeStageInternal", "UnguidedStagesFlag", "UnguidedStagesInternal", "PitchStartVelocity", "PitchRate", "LimitQaEnabled" };
 
@@ -102,9 +102,9 @@ namespace MJAutoConfig
         public static List<SettingRow> RowsToLock(IEnumerable<SettingRow> rows, bool planFromPad) =>
             rows.Where(r => r.Changed && (LockedModeSettings.Contains(r.Name) || (planFromPad && LockedPlanSettings.Contains(r.Name)))).ToList();
 
-        /// <summary>Toggles and the ascent type are put back at once; typed number fields only once they have
-        /// stopped changing, so the lock never fights someone typing into MechJeb.</summary>
-        public static bool LockImmediately(SettingRow r) => r.Current is bool || r.Name == "AscentTypeInteger";
+        /// <summary>Toggles are put back at once; typed number fields only once they have stopped changing,
+        /// so the lock never fights someone typing into MechJeb.</summary>
+        public static bool LockImmediately(SettingRow r) => r.Current is bool;
 
         /// <summary>Target periapsis used by the rules: the user's value, or the default when it is 0.</summary>
         public static double TargetPeriapsis(ScanResult scan, AscentCurrent cur) =>
@@ -152,14 +152,14 @@ namespace MJAutoConfig
             return w;
         }
 
+        /// <summary>Proposed PVG settings, or null when PVG is not the ascent type selected in MechJeb.</summary>
         public static List<SettingRow> Evaluate(ScanResult scan, AscentCurrent cur, int pvgValue)
         {
+            // 1. The ascent type is the user's choice: never changed, and nothing is proposed for other types
+            if (cur.AscentTypeInteger != pvgValue) return null;
+
             var rows = new List<SettingRow>();
             CultureInfo ci = CultureInfo.InvariantCulture;
-
-            // 1. Ascent type
-            rows.Add(new SettingRow("AscentTypeInteger", cur.AscentTypeInteger, pvgValue,
-                $"Primer Vector Guidance (AscentType.PVG = {pvgValue} in MechJeb 2.15.4)"));
 
             // 2. Inclination must be reachable from the launch latitude: |lat| <= |inc| <= 180 - |lat|
             double lat = Math.Abs(scan.LaunchLatitude);

@@ -1,4 +1,4 @@
-﻿# MJAutoConfig 0.1.1
+﻿# MJAutoConfig 0.1.2
 
 A Kerbal Space Program 1.12.5 plugin that sets up **MechJeb2 2.15.4** for you. You type the orbit you
 want; MJAutoConfig scans your rocket and configures MechJeb's Ascent Guidance to fly **one continuous
@@ -27,7 +27,7 @@ To uninstall, delete `GameData/MJAutoConfig`.
 ## How to use it
 
 1. Build a rocket with MechJeb on it and put it on the launch pad.
-2. In MechJeb's **Ascent Guidance**, type the periapsis, apoapsis and inclination you want.
+2. In MechJeb's **Ascent Guidance**, select **PVG** (Primer Vector Guidance) and type the periapsis, apoapsis and inclination you want.
 3. Engage the ascent autopilot yourself.
 
 That's it. MJAutoConfig scans the rocket automatically when the flight scene loads and keeps MechJeb
@@ -47,9 +47,11 @@ Every change it makes is written to `KSP.log` with the prefix `[MJAutoConfig]`.
 
 ## What it sets (Ascent, Primer Vector Guidance)
 
+Only while PVG is the ascent type selected in MechJeb. MJAutoConfig never changes the ascent type, and
+with any other type selected it leaves every ascent setting alone.
+
 | Setting | Value | Why |
 |---|---|---|
-| Ascent type | PVG | The guidance mode that plans the whole ascent to the target orbit |
 | Coast | Off | One burn, no engine-off coast |
 | Skip circularization | On | No separate circularization burn afterwards |
 | Autostage | On | Keeps staging so the burn carries on through every stage |
@@ -73,9 +75,9 @@ Pitch program by liftoff TWR:
 
 ## The ascent lock
 
-The lock is on by default (there is a checkbox in the window). About once a second it puts back any of
-the ascent settings above that have been changed, for example if Classic ascent is picked or coasting
-is switched on, so MechJeb stays on this one type of ascent. Switches are put back at once; typed
+The lock is on by default (there is a checkbox in the window). While PVG is selected, about once a
+second it puts back any of the ascent settings above that have been changed, for example if coasting
+is switched on, so the ascent stays a single burn. Switches are put back at once; typed
 numbers are put back once they have stopped changing for 3 seconds, so it never fights your typing.
 
 - **Never locked:** your periapsis, apoapsis and inclination.
@@ -111,8 +113,8 @@ numbers are put back once they have stopped changing for 3 seconds, so it never 
   `MechJeb 2.15.4 field not found: <name>` and disables that Apply button instead of failing.
 - The rules are rule-of-thumb, not a full trajectory simulation; very unusual rockets may need the pitch
   values adjusted (turn the lock off to keep your own).
-- Picking Classic ascent while the PVG autopilot is flying makes MechJeb disengage it; the lock restores
-  PVG but never re-engages the autopilot.
+- Switching from PVG to another ascent type does not undo settings already applied. Some, such as
+  autostage and skip circularization, are shared with Classic ascent, so check them there.
 
 ## Building from source
 
